@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>GuessNumber Arena</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <main class="container">
+    <h1>GuessNumber Arena</h1>
+    <p>Pick a number between 1 and 100. Fewest attempts wins.</p>
+    <% if (error) { %><p class="error"><%= error %></p><% } %>
+    <form method="POST" action="/play">
+      <label for="player">Your name</label>
+      <input id="player" name="player" required />
+      <button type="submit">Start Game</button>
+    </form>
+    <p><a href="/leaderboard">View leaderboard</a></p>
+  </main>
+</body>
+</html>

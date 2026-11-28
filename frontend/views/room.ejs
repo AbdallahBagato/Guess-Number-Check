@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Room <%= roomId %></title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <main class="container">
+    <h1>Room <%= roomId.toString().slice(-6) %></h1>
+    <p>Player: <strong><%= player %></strong></p>
+    <p>Status: <%= room.status %><% if (room.winner) { %> — winner: <%= room.winner %><% } %></p>
+
+    <% if (feedback) { %>
+      <p class="feedback feedback-<%= feedback.result %>">
+        <% if (feedback.result === 'win') { %>
+          You won in <%= feedback.attempts %> attempts!
+        <% } else { %>
+          Try <%= feedback.result %>. Attempts: <%= feedback.attempts %>
+        <% } %>
+      </p>
+    <% } %>
+
+    <% if (room.status === 'active') { %>
+      <form method="POST" action="/rooms/<%= roomId %>/guess">
+        <input type="hidden" name="player" value="<%= player %>" />
+        <label for="number">Your guess (1-100)</label>
+        <input id="number" name="number" type="number" min="1" max="100" required />
+        <button type="submit">Guess</button>
+      </form>
+    <% } else { %>
+      <p><a href="/">Play again</a></p>
+    <% } %>
+
+    <p><a href="/leaderboard">Leaderboard</a> · <a href="/">Home</a></p>
+  </main>
+</body>
+</html>
