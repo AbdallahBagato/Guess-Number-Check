@@ -1,4 +1,6 @@
 node_modules
 npm-debug.log
-tests
+test
+__tests__
 .env
+eslint.config.js
