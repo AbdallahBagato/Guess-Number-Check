@@ -17,7 +17,7 @@ jobs:
     environment: staging
     env:
       APP_NAME: guess-number-frontend-staging
-      env.REPO-NAME: bagato220
+      REPO_NAME: bagato220
       CHARTS_REPO: AbdallahBagato/guess-number-chart
       VALUES_FILE: values/staging/frontend-values.yaml
       IMAGE_TAG: ${{ github.event.pull_request.head.sha }}
@@ -33,7 +33,7 @@ jobs:
       - name: Bump image tag
         working-directory: guess-number-chart
         run: |
-           sed -i "s/^\(\s*repository:\s*\).*/\1${{ env.REPO-NAME }}\/${{ env.APP_NAME }}/" "${{ env.VALUES_FILE }}"
+           sed -i "s/^\(\s*repository:\s*\).*/\1${{ env.REPO_NAME }}\/${{ env.APP_NAME }}/" "${{ env.VALUES_FILE }}"
            sed -i "s/^\(\s*tag:\s*\).*/\1${{ env.IMAGE_TAG }}/" "${{ env.VALUES_FILE }}"
            git config user.name "github-actions[bot]"
            git config user.email "github-actions[bot]@users.noreply.github.com"
@@ -64,7 +64,7 @@ jobs:
     environment: production
     env:
       APP_NAME: guess-number-frontend-production
-      REPO-NAME: bagato220
+      REPO_NAME: bagato220
       CHARTS_REPO: AbdallahBagato/guess-number-chart
       VALUES_FILE: values/production/frontend-values.yaml
       IMAGE_TAG: ${{ github.event.pull_request.head.sha }}
@@ -80,7 +80,7 @@ jobs:
       - name: Bump image tag
         working-directory: guess-number-chart
         run: |
-           sed -i "s/^\(\s*repository:\s*\).*/\1${{ env.REPO-NAME }}\/${{ env.APP_NAME }}/" "${{ env.VALUES_FILE }}"
+           sed -i "s/^\(\s*repository:\s*\).*/\1${{ env.REPO_NAME }}\/${{ env.APP_NAME }}/" "${{ env.VALUES_FILE }}"
            sed -i "s/^\(\s*tag:\s*\).*/\1${{ env.IMAGE_TAG }}/" "${{ env.VALUES_FILE }}"
            git config user.name "github-actions[bot]"
            git config user.email "github-actions[bot]@users.noreply.github.com"
