@@ -1,5 +1,5 @@
 name: Deploy on Staging or Production 
-run-name: CI by ${{ github.actor }} on ${{ github.event_name }}
+run-name: CD by ${{ github.actor }} on ${{ github.event_name }} on labe l ${{ github.event.label.name }} for PR 
 
 on:
   pull_request:
@@ -12,12 +12,14 @@ permissions:
 
 jobs:
   deploy-staging:
-    if: github.event.label.name == 'deploy-staging'
+    if: >
+      github.event.pull_request.merged == true &&
+      contains(github.event.pull_request.labels.*.name, 'deploy-staging')
     runs-on: ubuntu-latest
     environment: staging
     env:
       APP_NAME: guess-number-frontend-staging
-      env.REPO-NAME: bagato220
+      REPO_NAME: ${{ vars.DOCKERHUB_USERNAME }}
       CHARTS_REPO: AbdallahBagato/guess-number-chart
       VALUES_FILE: values/staging/frontend-values.yaml
       IMAGE_TAG: ${{ github.event.pull_request.head.sha }}
@@ -33,7 +35,7 @@ jobs:
       - name: Bump image tag
         working-directory: guess-number-chart
         run: |
-           sed -i "s/^\(\s*repository:\s*\).*/\1${{ env.REPO-NAME }}\/${{ env.APP_NAME }}/" "${{ env.VALUES_FILE }}"
+           sed -i "s/^\(\s*repository:\s*\).*/\1${{ env.REPO_NAME }}\/${{ env.APP_NAME }}/" "${{ env.VALUES_FILE }}"
            sed -i "s/^\(\s*tag:\s*\).*/\1${{ env.IMAGE_TAG }}/" "${{ env.VALUES_FILE }}"
            git config user.name "github-actions[bot]"
            git config user.email "github-actions[bot]@users.noreply.github.com"
@@ -59,12 +61,14 @@ jobs:
             })
 
   deploy-production:
-    if: github.event.label.name == 'deploy-production'
+    if: >
+      github.event.pull_request.merged == true &&
+      contains(github.event.pull_request.labels.*.name, 'deploy-production')
     runs-on: ubuntu-latest
     environment: production
     env:
       APP_NAME: guess-number-frontend-production
-      REPO-NAME: bagato220
+      REPO_NAME: ${{ vars.DOCKERHUB_USERNAME }}
       CHARTS_REPO: AbdallahBagato/guess-number-chart
       VALUES_FILE: values/production/frontend-values.yaml
       IMAGE_TAG: ${{ github.event.pull_request.head.sha }}
@@ -80,7 +84,7 @@ jobs:
       - name: Bump image tag
         working-directory: guess-number-chart
         run: |
-           sed -i "s/^\(\s*repository:\s*\).*/\1${{ env.REPO-NAME }}\/${{ env.APP_NAME }}/" "${{ env.VALUES_FILE }}"
+           sed -i "s/^\(\s*repository:\s*\).*/\1${{ env.REPO_NAME }}\/${{ env.APP_NAME }}/" "${{ env.VALUES_FILE }}"
            sed -i "s/^\(\s*tag:\s*\).*/\1${{ env.IMAGE_TAG }}/" "${{ env.VALUES_FILE }}"
            git config user.name "github-actions[bot]"
            git config user.email "github-actions[bot]@users.noreply.github.com"
