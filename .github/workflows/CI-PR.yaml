@@ -176,7 +176,7 @@ jobs:
           push: true        
           tags: |
             ${{ vars.DOCKERHUB_USERNAME }}/${{ env.APP-NAME }}:${{ github.sha }}
-            ${{ env.REPO_NAME }}/${{ env.APP_NAME }}:${{ github.run_id }}
+            ${{ vars.DOCKERHUB_USERNAME }}/${{ env.APP-NAME }}:${{ github.run_id }}
 
 
   CI-Image-Check-frontend-production:
@@ -207,7 +207,7 @@ jobs:
           push: false        
           load: true
           tags: |
-            ${{ vars.DOCKERHUB_USERNAME }}/${{ env.APP-NAME }}:${{ github.sha }}
+            ${{ vars.DOCKERHUB-USERNAME }}/${{ env.APP-NAME }}:${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -219,7 +219,7 @@ jobs:
           exit-code: 0
           format: sarif
           output: trivy-results.sarif
-          image-ref: ${{ vars.DOCKERHUB_USERNAME }}/${{ env.APP-NAME }}:${{ github.sha }}
+          image-ref: ${{ env.DOCKERHUB-USERNAME }}/${{ env.APP-NAME }}:${{ github.sha }}
 
       - name: Upload Trivy results to GitHub Security
         if: always()
@@ -236,5 +236,5 @@ jobs:
           file: ./frontend/Dockerfile
           push: true        
           tags: |
-            ${{ vars.DOCKERHUB_USERNAME }}/${{ env.APP-NAME }}:${{ github.sha }}
-            ${{ env.REPO_NAME }}/${{ env.APP_NAME }}:${{ github.run_id }}
+            ${{ env.DOCKERHUB_USERNAME }}/${{ env.APP-NAME }}:${{ github.sha }}
+            ${{ env.DOCKERHUB_USERNAME }}/${{ env.APP-NAME }}:${{ github.run_id }}
