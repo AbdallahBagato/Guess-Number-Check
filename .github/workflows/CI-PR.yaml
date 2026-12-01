@@ -186,7 +186,7 @@ jobs:
           tags: |
             ${{ vars.DOCKERHUB_USERNAME }}/${{ env.APP_NAME }}:${{ env.IMAGE_TAG }}
             ${{ vars.DOCKERHUB_USERNAME }}/${{ env.APP_NAME }}:${{ github.run_id }}
-                    cache-from: type=gha
+          cache-from: type=gha
           cache-to: type=gha,mode=max
           summary: false
 
