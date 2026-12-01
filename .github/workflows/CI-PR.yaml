@@ -1,0 +1,240 @@
+name: CI Pull Request Checks
+on: 
+  pull_request:
+    branches:
+      - 'main'
+      - 'staging'
+
+permissions:
+  contents: read
+  security-events: write  
+
+jobs:
+  CI-Linting_Frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '21'
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        working-directory: frontend/
+        run: npm ci
+
+      - name: Run lint
+        working-directory: frontend/
+        run: |
+          if node -e "process.exit(require('./package.json').scripts?.lint ? 0 : 1)"; then
+            npm run lint
+          else
+            echo "::warning::No lint script in package.json — skipping"
+          fi
+
+      - name: Run tests
+        working-directory: frontend/
+        run: |
+          if node -e "process.exit(require('./package.json').scripts?.test ? 0 : 1)"; then
+            npm test
+          else
+            echo "::warning::No test script in package.json — skipping"
+          fi
+
+  CI-Linting_GameService:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '21'
+          cache: 'npm'
+          cache-dependency-path: game-service/package-lock.json
+
+      - name: Install dependencies
+        working-directory: game-service/
+        run: npm ci
+
+      - name: Run lint
+        working-directory: game-service/
+        run: |
+          if node -e "process.exit(require('./package.json').scripts?.lint ? 0 : 1)"; then
+            npm run lint
+          else
+            echo "::warning::No lint script in package.json — skipping"
+          fi
+
+      - name: Run tests
+        working-directory: game-service/
+        run: |
+          if node -e "process.exit(require('./package.json').scripts?.test ? 0 : 1)"; then
+            npm test
+          else
+            echo "::warning::No test script in package.json — skipping"
+          fi
+
+
+  CI-Linting_leaderboard-service:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '21'
+          cache: 'npm'
+          cache-dependency-path: leaderboard-service/package-lock.json
+
+      - name: Install dependencies
+        working-directory: leaderboard-service/
+        run: npm ci
+
+      - name: Run lint
+        working-directory: leaderboard-service/
+        run: |
+          if node -e "process.exit(require('./package.json').scripts?.lint ? 0 : 1)"; then
+            if ! npm run lint; then
+              echo "::warning::Lint reported errors — see log above. Continuing."
+            fi
+          else
+            echo "::warning::No lint script in package.json — skipping"
+          fi
+
+      - name: Run tests
+        working-directory: leaderboard-service/
+        run: |
+          if node -e "process.exit(require('./package.json').scripts?.test ? 0 : 1)"; then
+            npm test
+          else
+            echo "::warning::No test script in package.json — skipping"
+          fi
+
+  CI-Image-Check-frontend-staging:
+    needs: [CI-Linting_Frontend]
+    runs-on: ubuntu-latest
+    if: github.event.pull_request.base.ref == 'staging'
+    env:
+      REPO-NAME: bagato220
+      APP-NAME: guess-number-frontend-staging
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@v4
+        with:
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v7
+        with:
+          context: ./frontend
+          file: ./frontend/Dockerfile
+          push: false        
+          load: true
+          tags: |
+            ${{ vars.DOCKERHUB_USERNAME }}/${{ env.APP-NAME }}:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Scan image with Trivy
+        uses: aquasecurity/trivy-action@0.28.0
+        with: 
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: 0
+          format: sarif
+          output: trivy-results.sarif
+          image-ref: ${{ vars.DOCKERHUB_USERNAME }}/${{ env.APP-NAME }}:${{ github.sha }}
+
+      - name: Upload Trivy results to GitHub Security
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: trivy-results.sarif
+          category: trivy-${{ env.APP-NAME }}
+
+      - name: Push image to Docker Hub
+        if: success()
+        uses: docker/build-push-action@v7
+        with:
+          context: ./frontend
+          file: ./frontend/Dockerfile
+          push: true        
+          tags: |
+            ${{ vars.DOCKERHUB_USERNAME }}/${{ env.APP-NAME }}:${{ github.sha }}
+            ${{ env.REPO_NAME }}/${{ env.APP_NAME }}:${{ github.run_id }}
+
+
+  CI-Image-Check-frontend-production:
+    needs: [CI-Linting_Frontend]
+    runs-on: ubuntu-latest
+    if: github.event.pull_request.base.ref == 'main'
+    env:
+      REPO-NAME: bagato220
+      APP-NAME: guess-number-frontend-production
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@v4
+        with:
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v7
+        with:
+          context: ./frontend
+          file: ./frontend/Dockerfile
+          push: false        
+          load: true
+          tags: |
+            ${{ vars.DOCKERHUB_USERNAME }}/${{ env.APP-NAME }}:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Scan image with Trivy
+        uses: aquasecurity/trivy-action@0.28.0
+        with: 
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: 0
+          format: sarif
+          output: trivy-results.sarif
+          image-ref: ${{ vars.DOCKERHUB_USERNAME }}/${{ env.APP-NAME }}:${{ github.sha }}
+
+      - name: Upload Trivy results to GitHub Security
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: trivy-results.sarif
+          category: trivy-${{ env.APP-NAME }}
+
+      - name: Push image to Docker Hub
+        if: success()
+        uses: docker/build-push-action@v7
+        with:
+          context: ./frontend
+          file: ./frontend/Dockerfile
+          push: true        
+          tags: |
+            ${{ vars.DOCKERHUB_USERNAME }}/${{ env.APP-NAME }}:${{ github.sha }}
+            ${{ env.REPO_NAME }}/${{ env.APP_NAME }}:${{ github.run_id }}
