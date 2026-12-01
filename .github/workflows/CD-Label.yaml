@@ -1,0 +1,104 @@
+name: Deploy on Staging or Production 
+run-name: CI by ${{ github.actor }} on ${{ github.event_name }}
+
+on:
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: read           # for checkout
+  packages: write          # for docker push if using ghcr
+  pull-requests: write     # to comment back on the PR
+
+jobs:
+  deploy-staging:
+    if: github.event.label.name == 'deploy-staging'
+    runs-on: ubuntu-latest
+    environment: staging
+    env:
+      APP_NAME: guess-number-frontend-staging
+      CHARTS_REPO: AbdallahBagato/guess-number-chart
+      VALUES_FILE: values/staging/frontend-values.yaml
+      IMAGE_TAG: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - name: Checkout charts repo
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ env.CHARTS_REPO }}
+          token: ${{ secrets.CHARTS_REPO_TOKEN }}
+          path: guess-number-chart
+
+
+      - name: Bump image tag
+        working-directory: guess-number-chart
+        run: |
+           sed -i "s/^\(\s*repository:\s*\).*/\1${{ env.REPO-NAME }}\/${{ env.APP-NAME }}/" "${{ env.VALUES_FILE }}"
+           sed -i "s/^\(\s*tag:\s*\).*/\1${{ github.run_id }}/" "${{ env.VALUES_FILE }}"
+           git config user.name "github-actions[bot]"
+           git config user.email "github-actions[bot]@users.noreply.github.com"
+
+           if git diff --quiet; then
+            echo "No tag change — skipping commit"
+            exit 0
+           fi
+
+           git add -A
+           git commit -m "chore: bump ${{ env.APP-NAME }} to ${{ github.run_id }}"
+           git push
+
+      - name: Comment back on PR
+        uses: actions/github-script@v7
+        with:
+        script: |
+          github.rest.issues.createComment({
+          owner: context.repo.owner,
+          repo: context.repo.repo,
+          issue_number: context.payload.pull_request.number,
+          body: 🚀 **Staging** chart bumped to image tag \${{ env.IMAGE_TAG }}\``
+                  }) 
+
+  deploy-production:
+    if: github.event.label.name == 'deploy-production'
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      APP_NAME: guess-number-frontend-production
+      CHARTS_REPO: AbdallahBagato/guess-number-chart
+      VALUES_FILE: values/production/frontend-values.yaml
+      IMAGE_TAG: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - name: Checkout charts repo
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ env.CHARTS_REPO }}
+          token: ${{ secrets.CHARTS_REPO_TOKEN }}
+          path: guess-number-chart
+
+
+      - name: Bump image tag
+        working-directory: guess-number-chart
+        run: |
+           sed -i "s/^\(\s*repository:\s*\).*/\1${{ env.REPO-NAME }}\/${{ env.APP-NAME }}/" "${{ env.VALUES_FILE }}"
+           sed -i "s/^\(\s*tag:\s*\).*/\1${{ github.run_id }}/" "${{ env.VALUES_FILE }}"
+           git config user.name "github-actions[bot]"
+           git config user.email "github-actions[bot]@users.noreply.github.com"
+
+           if git diff --quiet; then
+            echo "No tag change — skipping commit"
+            exit 0
+           fi
+
+           git add -A
+           git commit -m "chore: bump ${{ env.APP-NAME }} to ${{ github.run_id }}"
+           git push
+
+      - name: Comment back on PR
+        uses: actions/github-script@v7
+        with:
+        script: |
+          github.rest.issues.createComment({
+          owner: context.repo.owner,
+          repo: context.repo.repo,
+          issue_number: context.payload.pull_request.number,
+          body: 🚀 **Production** chart bumped to image tag \${{ env.IMAGE_TAG }}\``
+                  }) 
