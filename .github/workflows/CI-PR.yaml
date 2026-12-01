@@ -1,5 +1,7 @@
 name: CI Pull Request Checks
+
 run-name: CI by ${{ github.actor }} on ${{ github.event_name }} After PR Trigger on ${{ github.event.pull_request.base.ref }} for PR 
+
 on: 
   pull_request:
     branches:
@@ -125,6 +127,7 @@ jobs:
     if: github.event.pull_request.base.ref == 'staging'
     env:
       APP_NAME: guess-number-frontend-staging
+      IMAGE_TAG: ${{ github.event.pull_request.head.sha }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -146,27 +149,31 @@ jobs:
           push: false        
           load: true
           tags: |
-            ${{ vars.DOCKERHUB_USERNAME }}/${{ env.APP_NAME }}:${{ github.sha }}
+            ${{ vars.DOCKERHUB_USERNAME }}/${{ env.APP_NAME }}:${{ env.IMAGE_TAG }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
           summary: false
 
       - name: Scan image with Trivy
         uses: aquasecurity/trivy-action@v0.36.0
-        with: 
+        with:
+          image-ref: ${{ vars.DOCKERHUB_USERNAME }}/${{ env.APP_NAME }}:${{ env.IMAGE_TAG }}
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: 0
-          format: sarif
-          output: trivy-results.sarif
-          image-ref: ${{ vars.DOCKERHUB_USERNAME }}/${{ env.APP_NAME }}:${{ github.sha }}
+          format: table
+          output: trivy-report.txt
+
+      - name: Print Trivy report in log
+        if: always()
+        run: cat trivy-report.txt || echo "No report file was written"
 
       - name: Upload Trivy report as artifact
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: trivy-${{ env.APP_NAME }}-${{ env.IMAGE_TAG }}
-          path: trivy-results.sarif
+          path: trivy-report.txt
           retention-days: 14
 
       - name: Push image to Docker Hub
@@ -177,8 +184,10 @@ jobs:
           file: ./frontend/Dockerfile
           push: true        
           tags: |
-            ${{ vars.DOCKERHUB_USERNAME }}/${{ env.APP_NAME }}:${{ github.event.pull_request.head.sha }}
+            ${{ vars.DOCKERHUB_USERNAME }}/${{ env.APP_NAME }}:${{ env.IMAGE_TAG }}
             ${{ vars.DOCKERHUB_USERNAME }}/${{ env.APP_NAME }}:${{ github.run_id }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
           summary: false
 
   CI-Image-Check-frontend-production:
@@ -187,6 +196,7 @@ jobs:
     if: github.event.pull_request.base.ref == 'main'
     env:
       APP_NAME: guess-number-frontend-production
+      IMAGE_TAG: ${{ github.event.pull_request.head.sha }} 
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -208,27 +218,27 @@ jobs:
           push: false        
           load: true
           tags: |
-            ${{ vars.DOCKERHUB_USERNAME }}/${{ env.APP_NAME }}:${{ github.sha }}
+            ${{ vars.DOCKERHUB_USERNAME }}/${{ env.APP_NAME }}:${{ env.IMAGE_TAG }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
           summary: false
 
       - name: Scan image with Trivy
         uses: aquasecurity/trivy-action@v0.36.0
-        with: 
+        with:
+          image-ref: ${{ vars.DOCKERHUB_USERNAME }}/${{ env.APP_NAME }}:${{ env.IMAGE_TAG }}
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: 0
-          format: sarif
-          output: trivy-results.sarif
-          image-ref: ${{ vars.DOCKERHUB_USERNAME }}/${{ env.APP_NAME }}:${{ github.sha }}
+          format: table
+          output: trivy-report.txt
 
       - name: Upload Trivy report as artifact
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: trivy-${{ env.APP_NAME }}-${{ github.sha }}
-          path: trivy-results.sarif
+          name: trivy-${{ env.APP_NAME }}-${{ env.IMAGE_TAG }}
+          path: trivy-report.txt
           retention-days: 14
 
       - name: Push image to Docker Hub
@@ -239,7 +249,7 @@ jobs:
           file: ./frontend/Dockerfile
           push: true        
           tags: |
-            ${{ vars.DOCKERHUB_USERNAME }}/${{ env.APP_NAME }}:${{ github.event.pull_request.head.sha }}
+            ${{ vars.DOCKERHUB_USERNAME }}/${{ env.APP_NAME }}:${{ env.IMAGE_TAG }}
             ${{ vars.DOCKERHUB_USERNAME }}/${{ env.APP_NAME }}:${{ github.run_id }}
           cache-from: type=gha
           cache-to: type=gha,mode=max

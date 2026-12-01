@@ -3,18 +3,19 @@ run-name: CD by ${{ github.actor }} on ${{ github.event_name }} on labe l ${{ gi
 
 on:
   pull_request:
-    types: [labeled]
+    types: [closed]         # fires on merge (and plain close, filtered below)
+    branches: [staging, main]
 
 permissions:
   contents: read           # for checkout
-  packages: write          # for docker push if using ghcr
   pull-requests: write     # to comment back on the PR
 
 jobs:
   deploy-staging:
     if: >
       github.event.pull_request.merged == true &&
-      contains(github.event.pull_request.labels.*.name, 'deploy-staging')
+      contains(github.event.pull_request.labels.*.name, 'deploy-staging') &&
+      github.event.pull_request.base.ref == 'staging'
     runs-on: ubuntu-latest
     environment: staging
     env:
@@ -63,9 +64,13 @@ jobs:
   deploy-production:
     if: >
       github.event.pull_request.merged == true &&
-      contains(github.event.pull_request.labels.*.name, 'deploy-production')
+      contains(github.event.pull_request.labels.*.name, 'deploy-production') &&
+      github.event.pull_request.base.ref == 'main'
     runs-on: ubuntu-latest
     environment: production
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false    
     env:
       APP_NAME: guess-number-frontend-production
       REPO_NAME: ${{ vars.DOCKERHUB_USERNAME }}
