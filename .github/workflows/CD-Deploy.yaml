@@ -12,6 +12,8 @@ env:
     name: production
     APP-NAME: guess-number-frontend
     REPO-NAME: bagato220
+    VALUES_FILE: values/production/frontend.yaml
+    file: frontend.yaml
 
 jobs:
   CD-Deploy-Frontend:
@@ -39,3 +41,28 @@ jobs:
             ${{ env.REPO-NAME }}/${{ env.APP-NAME }}:latest
             ${{ env.REPO-NAME }}/${{ env.APP-NAME }}:${{ github.sha }}
             ${{ env.REPO-NAME }}/${{ env.APP-NAME }}:${{ github.run_id }}
+
+
+      - name: Checkout charts repo
+        uses: actions/checkout@v7
+        with:
+          repository: AbdallahBagato/guess-number-chart
+          token: ${{ secrets.CHARTS_REPO_TOKEN }}   # PAT or GitHub App token with write
+          path: guess-number-chart
+
+      - name: Bump image tag
+        working-directory: guess-number-chart
+        run: |
+           sed -i "s/^\(\s*repository:\s*\).*/\1${{ env.REPO-NAME }}\/${{ env.APP-NAME }}/" "${{ env.VALUES_FILE }}"
+           sed -i "s/^\(\s*tag:\s*\).*/\1${{ github.run_id }}/" "${{ env.VALUES_FILE }}"
+           git config user.name "github-actions[bot]"
+           git config user.email "github-actions[bot]@users.noreply.github.com"
+
+           if git diff --quiet; then
+            echo "No tag change — skipping commit"
+            exit 0
+           fi
+
+           git add -A
+           git commit -m "chore: bump ${{ env.APP-NAME }} to ${{ github.run_id }}"
+           git push
