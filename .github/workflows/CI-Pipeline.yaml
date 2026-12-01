@@ -4,9 +4,6 @@ on:
     branches:
       - 'feature/*'
       - 'Testing-Branch-Learning'
-  pull_request:
-    branches:
-      - main
 
 permissions:
   contents: read
