@@ -10,7 +10,7 @@ permissions:
 
 env:
     name: production
-    APP-NAME: Guess-Frontend
+    APP-NAME: guess-number-frontend
     REPO-NAME: bagato220
 
 jobs:
