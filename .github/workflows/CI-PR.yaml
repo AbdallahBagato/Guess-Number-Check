@@ -153,20 +153,24 @@ jobs:
 
       - name: Scan image with Trivy
         uses: aquasecurity/trivy-action@v0.36.0
-        with: 
+        with:
+          image-ref: ${{ vars.DOCKERHUB_USERNAME }}/${{ env.APP_NAME }}:${{ env.IMAGE_TAG }}
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: 0
-          format: sarif
-          output: trivy-results.sarif
-          image-ref: ${{ vars.DOCKERHUB_USERNAME }}/${{ env.APP_NAME }}:${{ github.sha }}
+          format: table
+          output: trivy-report.txt
+
+      - name: Print Trivy report in log
+        if: always()
+        run: cat trivy-report.txt || echo "No report file was written"
 
       - name: Upload Trivy report as artifact
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: trivy-${{ env.APP_NAME }}-${{ env.IMAGE_TAG }}
-          path: trivy-results.sarif
+          path: trivy-report.txt
           retention-days: 14
 
       - name: Push image to Docker Hub
@@ -215,20 +219,24 @@ jobs:
 
       - name: Scan image with Trivy
         uses: aquasecurity/trivy-action@v0.36.0
-        with: 
+        with:
+          image-ref: ${{ vars.DOCKERHUB_USERNAME }}/${{ env.APP_NAME }}:${{ env.IMAGE_TAG }}
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: 0
-          format: sarif
-          output: trivy-results.sarif
-          image-ref: ${{ vars.DOCKERHUB_USERNAME }}/${{ env.APP_NAME }}:${{ github.sha }}
+          format: table
+          output: trivy-report.txt
+
+      - name: Print Trivy report in log
+        if: always()
+        run: cat trivy-report.txt || echo "No report file was written"
 
       - name: Upload Trivy report as artifact
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: trivy-${{ env.APP_NAME }}-${{ github.sha }}
-          path: trivy-results.sarif
+          name: trivy-${{ env.APP_NAME }}-${{ env.IMAGE_TAG }}
+          path: trivy-report.txt
           retention-days: 14
 
       - name: Push image to Docker Hub
