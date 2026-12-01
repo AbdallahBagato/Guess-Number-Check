@@ -1,5 +1,5 @@
 name: Deploy on Staging or Production 
-run-name: CI by ${{ github.actor }} on ${{ github.event_name }}
+run-name: CD by ${{ github.actor }} on ${{ github.event_name }} on labe l ${{ github.event.label.name }} for PR 
 
 on:
   pull_request:
@@ -12,7 +12,9 @@ permissions:
 
 jobs:
   deploy-staging:
-    if: github.event.label.name == 'deploy-staging'
+    if: >
+      github.event.pull_request.merged == true &&
+      contains(github.event.pull_request.labels.*.name, 'deploy-staging')
     runs-on: ubuntu-latest
     environment: staging
     env:
@@ -59,7 +61,9 @@ jobs:
             })
 
   deploy-production:
-    if: github.event.label.name == 'deploy-production'
+    if: >
+      github.event.pull_request.merged == true &&
+      contains(github.event.pull_request.labels.*.name, 'deploy-production')
     runs-on: ubuntu-latest
     environment: production
     env:
