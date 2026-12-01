@@ -123,8 +123,7 @@ jobs:
     runs-on: ubuntu-latest
     if: github.event.pull_request.base.ref == 'staging'
     env:
-      REPO-NAME: bagato220
-      APP-NAME: guess-number-frontend-staging
+      APP_NAME: guess-number-frontend-staging
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
