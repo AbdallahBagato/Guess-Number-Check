@@ -102,7 +102,7 @@ jobs:
         with:
           node-version: '21'
           cache: 'npm'
-
+          cache-dependency-path: leaderboard-service/package-lock.json
       - name: Run lint
         working-directory:  leaderboard-service/
         run: |
@@ -122,6 +122,8 @@ jobs:
           else
             echo "::warning::No test script in package.json — skipping"
           fi
+
+          
   CI-Linting_stats-service:
     runs-on: ubuntu-latest
     steps:
