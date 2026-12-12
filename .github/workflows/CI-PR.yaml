@@ -5,8 +5,8 @@ run-name: CI by ${{ github.actor }} on ${{ github.event_name }} After PR Trigger
 on: 
   pull_request:
     branches:
-      - 'main'
-      - 'staging'
+      - main
+      - staging
 
 permissions:
   contents: read
