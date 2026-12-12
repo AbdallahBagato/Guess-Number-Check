@@ -1,0 +1,25 @@
+name: Validate Source Branch
+
+run-name: CI by ${{ github.actor }} on ${{ github.event_name }} After PR Trigger
+
+on: 
+  pull_request:
+    branches:
+      - 'main'
+
+permissions:
+  contents: read
+
+jobs:
+  Validate-Source-Branch:
+    if: github.event.pull_request.base.ref == 'main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Only allow merges from staging or hotfix/*
+        run: |
+          HEAD="${{ github.event.pull_request.head.ref }}"
+          if [[ "$HEAD" != "staging" && ! "$HEAD" =~ ^hotfix/.+ ]]; then
+            echo "::error::PRs to 'main' must come from 'staging' or 'hotfix/*' — got '$HEAD'"
+            exit 1
+          fi
+          echo "✅ Source branch '$HEAD' is allowed"
