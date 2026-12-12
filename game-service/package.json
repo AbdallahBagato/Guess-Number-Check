@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "description": "GuessNumber Arena - game service",
   "main": "server.js",
+  "engines": {
+    "node": ">=16"
+  },
   "scripts": {
     "start": "node server.js",
     "test": "node --test --test-concurrency=1 \"test/**/*.test.js\"",
@@ -17,9 +20,7 @@
     "pino-http": "^10.2.0"
   },
   "devDependencies": {
-    "@eslint/js": "^9.12.0",
-    "eslint": "^9.12.0",
-    "globals": "^15.11.0",
+    "eslint": "^8.57.1",
     "supertest": "^7.0.0"
   }
 }
