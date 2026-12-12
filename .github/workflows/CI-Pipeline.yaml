@@ -94,7 +94,7 @@ jobs:
           cache-dependency-path: leaderboard-service/package-lock.json
 
       - name: Install dependencies
-        workdir: leaderboard-service/
+        working-directory:  leaderboard-service/
         run: npm ci
 
       - name: Setup Node.js
@@ -104,7 +104,7 @@ jobs:
           cache: 'npm'
 
       - name: Run lint
-        workdir: leaderboard-service/
+        working-directory:  leaderboard-service/
         run: |
           if node -e "process.exit(require('./package.json').scripts?.lint ? 0 : 1)"; then
             if ! npm run lint; then
@@ -115,10 +115,35 @@ jobs:
           fi
 
       - name: Run tests
-        workdir: leaderboard-service/
+        working-directory:  leaderboard-service/
         run: |
           if node -e "process.exit(require('./package.json').scripts?.test ? 0 : 1)"; then
             npm test
           else
             echo "::warning::No test script in package.json — skipping"
           fi
+  CI-Linting_stats-service:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: 'maven'
+        
+
+      - name: Compile + run tests (all in one)
+        working-directory: stats-service
+        run: mvn -B verify  
+
+
+      - name: Upload JAR as artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stats-service-jar
+          path: stats-service/target/*.jar
+          retention-days: 7
